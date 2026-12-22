@@ -1283,6 +1283,7 @@ app.MapGet("/api/dictate/clipboard", (string? widget, HttpRequest req, Dictation
     var (status, text, error) = dictation.CopyFromComputer(req.Headers["X-PhoneBox-Device"].ToString(), widget, RouteOf(req));
     return error is null ? Results.Json(new { text }) : Results.Json(new { error }, statusCode: status);
 });
+app.MapPost("/api/ai/ask", AiChat.Ask);
 app.MapPost("/api/dictate/clipboard", async (string? widget, ClipboardPaste body, HttpRequest req, Dictation dictation, CancellationToken ct) =>
 {
     var (status, error) = await dictation.PasteAsync(req.Headers["X-PhoneBox-Device"].ToString(), widget, body.Text, ct, RouteOf(req));
