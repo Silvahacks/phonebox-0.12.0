@@ -256,7 +256,7 @@ public static class Lan
         // checked against its SHA256SUMS, only for an Android app older than it. No parameters, so nothing else is served
         || path == "/api/app/apk"
         || path.StartsWithSegments("/api/work") || path.StartsWithSegments("/api/procs") || path.StartsWithSegments("/api/run")
-        || path.StartsWithSegments("/api/apps") || path.StartsWithSegments("/api/shortcuts/icon") || path.StartsWithSegments("/api/sound") || path.StartsWithSegments("/api/console") || path == "/api/dictate"
+        || path.StartsWithSegments("/api/apps") || path.StartsWithSegments("/api/shortcuts/icon") || path.StartsWithSegments("/api/sound") || path.StartsWithSegments("/api/console") || path == "/api/dictate"  || path == "/api/ai/ask"
         // the Camera widget that controls the screen: GET copies this computer's text to the phone, POST pastes the phone's
         // here, both only on a tap and only with that widget's control option on
         || path == "/api/dictate/clipboard"
