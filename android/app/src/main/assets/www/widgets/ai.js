@@ -1,8 +1,9 @@
-import { API, PANEL_HEADERS, bridge, h, haptic, icon } from '../main.js';
+import { API, PANEL_HEADERS, bridge, h, haptic } from '../main.js';
 import { W } from '../registry.js';
 import { dictationSessions } from './dictation-session.js';
 
 W.ai = {
+  needs: [],
   create(box, { w }) {
     const o = w.options || {};
     let session = 0, alive = true;
@@ -11,7 +12,7 @@ W.ai = {
     const input = h('input');
     input.placeholder = 'Pergunte ou peça algo';
     input.style.cssText = 'flex:1;min-width:0;background:transparent;color:inherit;border:1px solid currentColor;border-radius:10px;padding:8px;font:inherit';
-    const mic = h('button', 'pb main', icon('mic'));
+    const mic = h('button', 'pb main', '🎤');
     const go = h('button', 'pb', '➤');
     const bar = h('div', null, mic, input, go);
     bar.style.cssText = 'display:flex;gap:6px;align-items:center';
