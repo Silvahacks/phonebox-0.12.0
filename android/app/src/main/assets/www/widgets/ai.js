@@ -12,7 +12,8 @@ W.ai = {
     const input = h('input');
     input.placeholder = 'Pergunte ou peça algo';
     input.style.cssText = 'flex:1;min-width:0;background:transparent;color:inherit;border:1px solid currentColor;border-radius:10px;padding:8px;font:inherit';
-    const mic = h('button', 'pb main', '🎤');
+    const mic = h('button', 'pb main');
+    mic.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
     const go = h('button', 'pb', '➤');
     const bar = h('div', null, mic, input, go);
     bar.style.cssText = 'display:flex;gap:6px;align-items:center';
@@ -26,7 +27,7 @@ W.ai = {
       log.textContent = `Você: ${q}\n…`;
       try {
         const r = await fetch(`${API}/ai/ask?p=${o.provider || 'google'}&q=${encodeURIComponent(q)}`, {
-          method: 'POST', cache: 'no-store', headers: { ...PANEL_HEADERS, 'X-PhoneBox-Timeout': '90000' } });
+          method: 'POST', cache: 'no-store', headers: { ...PANEL_HEADERS, 'X-PhoneBox-Timeout': '30000' } });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const { text } = await r.json();
         if (!alive) return;

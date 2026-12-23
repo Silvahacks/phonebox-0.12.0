@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Diagnostics;
 using System.Net.Http.Json;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 
@@ -9,7 +10,7 @@ namespace PhoneBox.Agent;
 /// <summary>IA do painel. As chaves ficam em keys.env, ao lado do .exe, e nunca saem do PC.</summary>
 public static class AiChat
 {
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(85) };
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(25) };
 
     public static async Task<IResult> Ask(string? p, string? q, ConfigStore cfg, CancellationToken ct)
     {
@@ -28,7 +29,13 @@ public static class AiChat
         {
             using var req = new HttpRequestMessage(HttpMethod.Post, url)
             {
-                Content = JsonContent.Create(new { model, messages = new[] { new { role = "system", content = Rules }, new { role = "user", content = q } } })
+                Content = JsonContent.Create(new Dictionary<string, object>
+                {
+                    ["model"] = model,
+                    ["messages"] = new[] { new { role = "system", content = Rules }, new { role = "user", content = q } },
+                    ["max_tokens"] = 1200,
+                    [nv ? "temperature" : "reasoning_effort"] = nv ? 0.3 : "low"
+                })
             };
             req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
             using var res = await Http.SendAsync(req, ct);
@@ -41,13 +48,14 @@ public static class AiChat
         }
         catch (Exception e)
         {
-            return Text("Falha: " + e.GetType().Name);
+            return Text(e is TaskCanceledException ? "A IA demorou demais. Troque o modelo no widget ou tente de novo." : "Falha: " + e.GetType().Name);
         }
     }
 
     private const string Rules = "Voce e um assistente que responde em portugues. Responda SOMENTE com JSON: "
         + "{\"reply\":\"texto curto\",\"actions\":[]}. Acoes possiveis, apenas quando o usuario pedir: "
         + "{\"type\":\"open\",\"url\":\"https://...\"}, {\"type\":\"search\",\"query\":\"...\"}, "
+        + "{\"type\":\"type\",\"text\":\"texto a digitar na janela em foco\"}, "
         + "{\"type\":\"file\",\"name\":\"nota.txt\",\"content\":\"...\"}.";
 
     // so abre http/https e so cria arquivos de texto novos em Downloads\PhoneBox: a IA nao executa programas
@@ -68,6 +76,8 @@ public static class AiChat
                     Open(u.AbsoluteUri);
                 else if (S("type") == "search")
                     Open("https://www.google.com/search?q=" + Uri.EscapeDataString(S("query")));
+                else if (S("type") == "type")
+                    Write(S("text"));
                 else if (S("type") == "file")
                 {
                     var name = Path.GetFileName(S("name"));
@@ -86,6 +96,25 @@ public static class AiChat
         {
             return raw;
         }
+    }
+
+    [StructLayout(LayoutKind.Explicit, Size = 40)]
+    private struct Input
+    {
+        [FieldOffset(0)] public uint Type;
+        [FieldOffset(10)] public ushort Scan;
+        [FieldOffset(12)] public uint Flags;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern uint SendInput(uint count, Input[] inputs, int size);
+
+    // digita caractere por caractere (Unicode) na janela em foco; quebras de linha viram espaco, sem Enter
+    private static void Write(string text)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        foreach (var c in text.ReplaceLineEndings(" ").Take(1000))
+            SendInput(2, [new Input { Type = 1, Scan = c, Flags = 4 }, new Input { Type = 1, Scan = c, Flags = 6 }], 40);
     }
 
     private static void Open(string url) => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
